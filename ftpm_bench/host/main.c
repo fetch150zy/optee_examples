@@ -23,7 +23,6 @@ int main(int argc, char *argv[])
 	TEEC_Result res;
 	uint32_t origin;
 	uint32_t loop = 1000;
-	uint32_t raw_mode = 0;
 	int i;
 
 	for (i = 1; i < argc; i++) {
@@ -31,18 +30,15 @@ int main(int argc, char *argv[])
 			loop = (uint32_t)atoi(argv[i] + 6);
 			if (loop < 1)
 				loop = 1;
-		} else if (strcmp(argv[i], "-raw") == 0) {
-			raw_mode = 1;
 		} else if (strcmp(argv[i], "-h") == 0 ||
 			   strcmp(argv[i], "--help") == 0) {
-			printf("Usage: %s [-loop=N] [-raw]\n", argv[0]);
+			printf("Usage: %s [-loop=N]\n", argv[0]);
 			printf("  -loop=N  Number of iterations (default 1000)\n");
-			printf("  -raw     Output raw CSV data per iteration\n");
 			return 0;
 		}
 	}
 
-	printf("fTPM TEE Benchmark: loop=%u, raw=%u\n", loop, raw_mode);
+	printf("fTPM TEE Benchmark: loop=%u (raw CSV default)\n", loop);
 
 	res = TEEC_InitializeContext(NULL, &ctx);
 	if (res != TEEC_SUCCESS)
@@ -60,7 +56,6 @@ int main(int argc, char *argv[])
 					 TEEC_NONE,
 					 TEEC_NONE);
 	op.params[0].value.a = loop;
-	op.params[0].value.b = raw_mode;
 
 	res = TEEC_InvokeCommand(&sess, TA_FTPM_BENCH_CMD_RUN, &op, &origin);
 	if (res != TEEC_SUCCESS)

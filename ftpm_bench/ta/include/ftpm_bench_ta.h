@@ -14,7 +14,7 @@
 /*
  * TA_FTPM_BENCH_CMD_RUN - Run all benchmark tests
  *
- * param[0] (value) a: iteration count, b: output_raw (0=summary, 1=csv)
+ * param[0] (value) a: iteration count
  * param[1] unused
  * param[2] unused
  * param[3] unused

@@ -254,60 +254,6 @@ static inline uint64_t ticks_to_us(uint64_t ticks)
 	return ticks / TICKS_PER_US;
 }
 
-/* ---------- Statistics ---------- */
-
-struct bench_stats {
-	uint64_t min;
-	uint64_t max;
-	uint64_t sum;
-	uint32_t count;
-	uint64_t total_start;
-	uint64_t total_end;
-};
-
-static void stats_init(struct bench_stats *s)
-{
-	memset(s, 0, sizeof(*s));
-	s->min = UINT64_MAX;
-}
-
-static void stats_record(struct bench_stats *s, uint64_t start, uint64_t end)
-{
-	uint64_t elapsed = end - start;
-
-	if (elapsed < s->min)
-		s->min = elapsed;
-	if (elapsed > s->max)
-		s->max = elapsed;
-	s->sum += elapsed;
-	s->count++;
-}
-
-static void stats_print(const char *name, struct bench_stats *s, int raw_mode)
-{
-	uint64_t min_us, max_us, avg_sum_us, avg_total_us, total_us;
-
-	if (s->count == 0) {
-		bench_printf("%-20s No data\n", name);
-		return;
-	}
-
-	min_us = ticks_to_us(s->min);
-	max_us = ticks_to_us(s->max);
-	avg_sum_us = ticks_to_us(s->sum / s->count);
-	total_us = ticks_to_us(s->total_end - s->total_start);
-	avg_total_us = total_us / s->count;
-
-	if (raw_mode)
-		return;
-
-	bench_printf("%-20s %6" PRIu32 " ops | min: %10" PRIu64 " us | "
-		   "max: %10" PRIu64 " us | avg(sum): %10" PRIu64 " us | "
-		   "avg(total): %10" PRIu64 " us | total: %10" PRIu64 " ms\n",
-		   name, s->count, min_us, max_us, avg_sum_us, avg_total_us,
-		   total_us / 1000);
-}
-
 /* ---------- TPM2 FlushContext helper ---------- */
 
 static TEE_Result tpm_flush(uint32_t handle)
@@ -426,16 +372,13 @@ static TEE_Result tpm_create_primary_rsa(uint32_t *out_handle)
 
 /* ---------- Test 1: RNG-64 ---------- */
 
-static TEE_Result bench_rng(int loop, int raw_mode)
+static TEE_Result bench_rng(int loop)
 {
-	struct bench_stats stats;
 	int i;
 	TEE_Result res;
 
-	stats_init(&stats);
 	IMSG("--- RNG-64 ---");
 
-	stats.total_start = rdtime();
 	for (i = 0; i < loop; i++) {
 		size_t off = TPM2_HEADER_SIZE;
 		size_t rlen = TPM2_MAX_RESP_SIZE;
@@ -459,32 +402,23 @@ static TEE_Result bench_rng(int loop, int raw_mode)
 			return TEE_ERROR_GENERIC;
 		}
 
-		if (raw_mode)
-			bench_printf("RNG-64,%d,%" PRIu64 ",us\n", i + 1,
-				   ticks_to_us(t1 - t0));
-
-		stats_record(&stats, t0, t1);
+		bench_printf("RNG-64,%d,%" PRIu64 ",us\n", i + 1,
+			   ticks_to_us(t1 - t0));
 	}
-	stats.total_end = rdtime();
-
-	stats_print("RNG-64", &stats, raw_mode);
 	return TEE_SUCCESS;
 }
 
 /* ---------- Test 2: PCR-Extend(SHA-256) ---------- */
 
-static TEE_Result bench_pcr_extend(int loop, int raw_mode)
+static TEE_Result bench_pcr_extend(int loop)
 {
-	struct bench_stats stats;
 	int i;
 	TEE_Result res;
 	uint8_t digest[SHA256_DIGEST_SIZE];
 
 	memset(digest, 0x44, sizeof(digest));
-	stats_init(&stats);
 	IMSG("--- PCR-Extend(SHA-256) ---");
 
-	stats.total_start = rdtime();
 	for (i = 0; i < loop; i++) {
 		size_t off = TPM2_HEADER_SIZE;
 		size_t rlen = TPM2_MAX_RESP_SIZE;
@@ -523,32 +457,23 @@ static TEE_Result bench_pcr_extend(int loop, int raw_mode)
 			return TEE_ERROR_GENERIC;
 		}
 
-		if (raw_mode)
-			bench_printf("PCR-Extend,%d,%" PRIu64 ",us\n", i + 1,
-				   ticks_to_us(t1 - t0));
-
-		stats_record(&stats, t0, t1);
+		bench_printf("PCR-Extend,%d,%" PRIu64 ",us\n", i + 1,
+			   ticks_to_us(t1 - t0));
 	}
-	stats.total_end = rdtime();
-
-	stats_print("PCR-Extend", &stats, raw_mode);
 	return TEE_SUCCESS;
 }
 
 /* ---------- Test 3: Seal ---------- */
 
-static TEE_Result bench_seal(uint32_t srk_handle, int loop, int raw_mode)
+static TEE_Result bench_seal(uint32_t srk_handle, int loop)
 {
-	struct bench_stats stats;
 	int i;
 	TEE_Result res;
 	uint8_t seal_data[SHA256_DIGEST_SIZE];
 
 	memset(seal_data, 0x33, sizeof(seal_data));
-	stats_init(&stats);
 	IMSG("--- Seal ---");
 
-	stats.total_start = rdtime();
 	for (i = 0; i < loop; i++) {
 		size_t off = TPM2_HEADER_SIZE;
 		size_t rlen = TPM2_MAX_RESP_SIZE;
@@ -630,15 +555,9 @@ static TEE_Result bench_seal(uint32_t srk_handle, int loop, int raw_mode)
 			return TEE_ERROR_GENERIC;
 		}
 
-		if (raw_mode)
-			bench_printf("Seal,%d,%" PRIu64 ",us\n", i + 1,
-				   ticks_to_us(t1 - t0));
-
-		stats_record(&stats, t0, t1);
+		bench_printf("Seal,%d,%" PRIu64 ",us\n", i + 1,
+			   ticks_to_us(t1 - t0));
 	}
-	stats.total_end = rdtime();
-
-	stats_print("Seal", &stats, raw_mode);
 	return TEE_SUCCESS;
 }
 
@@ -648,12 +567,11 @@ static TEE_Result bench_seal(uint32_t srk_handle, int loop, int raw_mode)
  * Create an ECC-256 key (TPM2_Create), then benchmark loading it.
  * The key blob (outPrivate + outPublic) is saved and reused for each Load.
  */
-static TEE_Result bench_load_ecc(uint32_t srk_handle, int loop, int raw_mode,
+static TEE_Result bench_load_ecc(uint32_t srk_handle, int loop,
 				 uint8_t *key_priv, size_t *key_priv_len,
 				 uint8_t *key_pub, size_t *key_pub_len,
 				 uint32_t *loaded_handle)
 {
-	struct bench_stats stats;
 	int i;
 	TEE_Result res;
 	size_t off, rlen;
@@ -781,12 +699,10 @@ static TEE_Result bench_load_ecc(uint32_t srk_handle, int loop, int raw_mode,
 	     *key_priv_len, *key_pub_len);
 
 	/* --- Step 2: Benchmark Load --- */
-	stats_init(&stats);
 	IMSG("--- Load(ECC-256) ---");
 
 	*loaded_handle = 0;
 
-	stats.total_start = rdtime();
 	for (i = 0; i < loop; i++) {
 		uint64_t t0, t1;
 		uint32_t handle;
@@ -831,32 +747,23 @@ static TEE_Result bench_load_ecc(uint32_t srk_handle, int loop, int raw_mode,
 		else
 			tpm_flush(handle);
 
-		if (raw_mode)
-			bench_printf("Load(ECC-256),%d,%" PRIu64 ",us\n", i + 1,
-				   ticks_to_us(t1 - t0));
-
-		stats_record(&stats, t0, t1);
+		bench_printf("Load(ECC-256),%d,%" PRIu64 ",us\n", i + 1,
+			   ticks_to_us(t1 - t0));
 	}
-	stats.total_end = rdtime();
-
-	stats_print("Load(ECC-256)", &stats, raw_mode);
 	return TEE_SUCCESS;
 }
 
 /* ---------- Test 5: ECDSA-256 Sign ---------- */
 
-static TEE_Result bench_ecdsa_sign(uint32_t key_handle, int loop, int raw_mode)
+static TEE_Result bench_ecdsa_sign(uint32_t key_handle, int loop)
 {
-	struct bench_stats stats;
 	int i;
 	TEE_Result res;
 	uint8_t digest[SHA256_DIGEST_SIZE];
 
 	memset(digest, 0x22, sizeof(digest));
-	stats_init(&stats);
 	IMSG("--- ECDSA-256(Sign) ---");
 
-	stats.total_start = rdtime();
 	for (i = 0; i < loop; i++) {
 		size_t off = TPM2_HEADER_SIZE;
 		size_t rlen = TPM2_MAX_RESP_SIZE;
@@ -903,23 +810,16 @@ static TEE_Result bench_ecdsa_sign(uint32_t key_handle, int loop, int raw_mode)
 			return TEE_ERROR_GENERIC;
 		}
 
-		if (raw_mode)
-			bench_printf("ECDSA-256(Sign),%d,%" PRIu64 ",us\n", i + 1,
-				   ticks_to_us(t1 - t0));
-
-		stats_record(&stats, t0, t1);
+		bench_printf("ECDSA-256(Sign),%d,%" PRIu64 ",us\n", i + 1,
+			   ticks_to_us(t1 - t0));
 	}
-	stats.total_end = rdtime();
-
-	stats_print("ECDSA-256(Sign)", &stats, raw_mode);
 	return TEE_SUCCESS;
 }
 
 /* ---------- Test 6: AES-256-CFB Enc ---------- */
 
-static TEE_Result bench_aes_enc(uint32_t srk_handle, int loop, int raw_mode)
+static TEE_Result bench_aes_enc(uint32_t srk_handle, int loop)
 {
-	struct bench_stats stats;
 	int i;
 	TEE_Result res;
 	size_t off, rlen;
@@ -1054,7 +954,6 @@ static TEE_Result bench_aes_enc(uint32_t srk_handle, int loop, int raw_mode)
 	IMSG("AES-256 key loaded, handle=0x%08x", aes_handle);
 
 	/* --- Benchmark EncryptDecrypt2 --- */
-	stats_init(&stats);
 	IMSG("--- AES-256-CFB(Enc) ---");
 
 	{
@@ -1063,7 +962,6 @@ static TEE_Result bench_aes_enc(uint32_t srk_handle, int loop, int raw_mode)
 
 		memset(plaintext, 0x5a, data_len);
 
-		stats.total_start = rdtime();
 		for (i = 0; i < loop; i++) {
 			uint64_t t0, t1;
 
@@ -1114,16 +1012,10 @@ static TEE_Result bench_aes_enc(uint32_t srk_handle, int loop, int raw_mode)
 				return TEE_ERROR_GENERIC;
 			}
 
-			if (raw_mode)
-				bench_printf("AES-256-CFB(Enc),%d,%" PRIu64 ",us\n",
-					   i + 1, ticks_to_us(t1 - t0));
-
-			stats_record(&stats, t0, t1);
+			bench_printf("AES-256-CFB(Enc),%d,%" PRIu64 ",us\n",
+				   i + 1, ticks_to_us(t1 - t0));
 		}
-		stats.total_end = rdtime();
 	}
-
-	stats_print("AES-256-CFB(Enc)", &stats, raw_mode);
 
 	tpm_flush(aes_handle);
 	return TEE_SUCCESS;
@@ -1131,7 +1023,7 @@ static TEE_Result bench_aes_enc(uint32_t srk_handle, int loop, int raw_mode)
 
 /* ---------- Main benchmark entry ---------- */
 
-static TEE_Result run_all_benchmarks(int loop, int raw_mode)
+static TEE_Result run_all_benchmarks(int loop)
 {
 	TEE_Result res;
 	uint32_t srk_handle = 0;
@@ -1146,8 +1038,7 @@ static TEE_Result run_all_benchmarks(int loop, int raw_mode)
 	}
 
 	bench_printf("=== RV-fTPM TEE Benchmark ===\n");
-	bench_printf("Iterations: %d, Output: %s\n", loop,
-		   raw_mode ? "raw CSV" : "summary");
+	bench_printf("Iterations: %d, Output: raw CSV\n", loop);
 
 	/* Create SRK (needed for Seal, Load, AES key operations) */
 	IMSG("Creating SRK...");
@@ -1159,28 +1050,28 @@ static TEE_Result run_all_benchmarks(int loop, int raw_mode)
 	IMSG("SRK created, handle=0x%08x", srk_handle);
 
 	/* Test 1: RNG-64 */
-	res = bench_rng(loop, raw_mode);
+	res = bench_rng(loop);
 	if (res != TEE_SUCCESS) {
 		EMSG("bench_rng failed: 0x%08x", res);
 		goto out;
 	}
 
 	/* Test 2: PCR-Extend(SHA-256) */
-	res = bench_pcr_extend(loop, raw_mode);
+	res = bench_pcr_extend(loop);
 	if (res != TEE_SUCCESS) {
 		EMSG("bench_pcr_extend failed: 0x%08x", res);
 		goto out;
 	}
 
 	/* Test 3: Seal */
-	res = bench_seal(srk_handle, loop, raw_mode);
+	res = bench_seal(srk_handle, loop);
 	if (res != TEE_SUCCESS) {
 		EMSG("bench_seal failed: 0x%08x", res);
 		goto out;
 	}
 
 	/* Test 4: Load(ECC-256) - also creates the key for sign test */
-	res = bench_load_ecc(srk_handle, loop, raw_mode,
+	res = bench_load_ecc(srk_handle, loop,
 			     key_priv, &key_priv_len,
 			     key_pub, &key_pub_len,
 			     &ecc_handle);
@@ -1191,7 +1082,7 @@ static TEE_Result run_all_benchmarks(int loop, int raw_mode)
 
 	/* Test 5: ECDSA-256(Sign) - uses the loaded ECC key */
 	if (ecc_handle != 0) {
-		res = bench_ecdsa_sign(ecc_handle, loop, raw_mode);
+		res = bench_ecdsa_sign(ecc_handle, loop);
 		if (res != TEE_SUCCESS) {
 			EMSG("bench_ecdsa_sign failed: 0x%08x", res);
 			goto out;
@@ -1199,7 +1090,7 @@ static TEE_Result run_all_benchmarks(int loop, int raw_mode)
 	}
 
 	/* Test 6: AES-256-CFB(Enc) */
-	res = bench_aes_enc(srk_handle, loop, raw_mode);
+	res = bench_aes_enc(srk_handle, loop);
 	if (res != TEE_SUCCESS) {
 		EMSG("bench_aes_enc failed: 0x%08x", res);
 		goto out;
@@ -1244,7 +1135,6 @@ TEE_Result TA_InvokeCommandEntryPoint(void __unused *session,
 				      TEE_Param params[4])
 {
 	int loop = BENCH_DEFAULT_LOOP;
-	int raw_mode = 0;
 
 	switch (cmd) {
 	case TA_FTPM_BENCH_CMD_RUN:
@@ -1252,9 +1142,8 @@ TEE_Result TA_InvokeCommandEntryPoint(void __unused *session,
 		    TEE_PARAM_TYPE_VALUE_INPUT) {
 			if (params[0].value.a > 0)
 				loop = (int)params[0].value.a;
-			raw_mode = (int)params[0].value.b;
 		}
-		return run_all_benchmarks(loop, raw_mode);
+		return run_all_benchmarks(loop);
 	default:
 		EMSG("Command ID 0x%x is not supported", cmd);
 		return TEE_ERROR_NOT_SUPPORTED;
