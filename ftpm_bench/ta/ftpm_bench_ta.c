@@ -1,10 +1,10 @@
 /*
  * Copyright (C) vvzhlw
  *
- * fTPM Benchmark TA - measures RV-fTPM performance from TEE side.
+ * fTPM Benchmark TA - measures PTS fTPM performance from TEE side.
  *
  * Constructs raw TPM2 command packets and sends them through the
- * RV-fTPM PTA (SBI-based) to benchmark TPM operations.
+ * PTS fTPM PTA (SBI-based) to benchmark TPM operations.
  *
  * Test items: RNG-64, PCR-Extend(SHA256), Seal, Load(ECC-256),
  *             ECDSA-256(Sign), AES-256-CFB(Enc)
@@ -20,7 +20,7 @@
 #include <utee_syscalls.h>
 
 #include <ftpm_bench_ta.h>
-#include <pta_rv_ftpm.h>
+#include <pta_pts_ftpm.h>
 
 /* ---------- TPM2 command/response constants ---------- */
 
@@ -175,7 +175,7 @@ static TEE_TASessionHandle pta_session = TEE_HANDLE_NULL;
 
 static TEE_Result pta_open(void)
 {
-	TEE_UUID uuid = PTA_RV_FTPM_UUID;
+	TEE_UUID uuid = PTA_PTS_FTPM_UUID;
 	uint32_t origin = 0;
 
 	if (pta_session != TEE_HANDLE_NULL)
@@ -208,7 +208,7 @@ static TEE_Result tpm_submit(const uint8_t *cmd, size_t cmd_len,
 	params[1].memref.size = *resp_len;
 
 	res = TEE_InvokeTACommand(pta_session, TEE_TIMEOUT_INFINITE,
-				  PTA_RV_FTPM_CMD_SUBMIT,
+				  PTA_PTS_FTPM_CMD_SUBMIT,
 				  TEE_PARAM_TYPES(TEE_PARAM_TYPE_MEMREF_INPUT,
 						  TEE_PARAM_TYPE_MEMREF_OUTPUT,
 						  TEE_PARAM_TYPE_NONE,
@@ -1033,11 +1033,11 @@ static TEE_Result run_all_benchmarks(int loop)
 
 	res = pta_open();
 	if (res != TEE_SUCCESS) {
-		EMSG("Failed to open RV-fTPM PTA session: 0x%08x", res);
+		EMSG("Failed to open PTS fTPM PTA session: 0x%08x", res);
 		return res;
 	}
 
-	bench_printf("=== RV-fTPM TEE Benchmark ===\n");
+	bench_printf("=== PTS fTPM TEE Benchmark ===\n");
 	bench_printf("Iterations: %d, Output: raw CSV\n", loop);
 
 	/* Create SRK (needed for Seal, Load, AES key operations) */

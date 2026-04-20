@@ -2,7 +2,8 @@
  * Copyright (C) vvzhlw
  *
  * Host application for fTPM TEE Benchmark.
- * Invokes the benchmark TA which runs all TPM tests from TEE side.
+ * Invokes the benchmark TA which runs all TPM tests from TEE side
+ * through the PTS fTPM PTA.
  */
 
 #include <err.h>
@@ -38,7 +39,7 @@ int main(int argc, char *argv[])
 		}
 	}
 
-	printf("fTPM TEE Benchmark: loop=%u (raw CSV default)\n", loop);
+	printf("PTS fTPM TEE Benchmark: loop=%u (raw CSV default)\n", loop);
 
 	res = TEEC_InitializeContext(NULL, &ctx);
 	if (res != TEEC_SUCCESS)

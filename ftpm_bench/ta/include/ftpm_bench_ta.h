@@ -1,7 +1,7 @@
 /*
  * Copyright (C) vvzhlw
  *
- * fTPM Benchmark TA - measures RV-fTPM performance from TEE side
+ * fTPM Benchmark TA - measures PTS fTPM performance from TEE side
  */
 
 #ifndef __FTPM_BENCH_TA_H
