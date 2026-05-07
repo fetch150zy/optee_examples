@@ -237,7 +237,7 @@ static TEE_Result tpm_submit(const uint8_t *cmd, size_t cmd_len,
 
 /* ---------- High-precision timer using rdtime ---------- */
 
-/* OP-TEE on RISC-V: rdtime gives cycle count at CFG_RISCV_MTIME_RATE (10MHz) */
+/* OP-TEE on RISC-V: rdtime ticks at CFG_RISCV_MTIME_RATE. */
 static inline uint64_t rdtime(void)
 {
 	uint64_t val;
@@ -246,12 +246,13 @@ static inline uint64_t rdtime(void)
 	return val;
 }
 
-/* Convert timer ticks to microseconds (assume 10MHz mtime rate) */
-#define TICKS_PER_US	10
+#ifndef CFG_RISCV_MTIME_RATE
+#define CFG_RISCV_MTIME_RATE	24000000U
+#endif
 
 static inline uint64_t ticks_to_us(uint64_t ticks)
 {
-	return ticks / TICKS_PER_US;
+	return (ticks * 1000000ULL) / CFG_RISCV_MTIME_RATE;
 }
 
 /* ---------- TPM2 FlushContext helper ---------- */
